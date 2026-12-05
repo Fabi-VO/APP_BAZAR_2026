@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Caja y Tienda — MVP</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Tienda &amp; Papelería</h1>
+      <span id="fecha-actual" class="muted"></span>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-ver-inventario" type="button" class="btn btn-outline">Ver Inventario</button>
+      <button id="btn-abrir-fiado" class="btn btn-warning">+ Registrar Fiado</button>
+      <button id="btn-abrir-salida" class="btn btn-outline">+ Salida de Caja</button>
+      <button id="btn-reset-demo" class="btn btn-ghost" title="Cargar datos de prueba">Datos Demo</button>
+    </div>
+  </header>
+
+<!-- VISTA 1: OPERACIÓN DE CAJA (tu pantalla actual) -->
+<main id="vista-caja">
+
+  <!-- Banner de notificación de fiados pendientes -->
+  <section id="banner-fiados" class="banner-fiados hidden" aria-live="polite">
+    <div class="banner-info">
+      <span id="fiados-contador" class="badge">0 fiados pendientes</span>
+      <span id="fiados-destacado" class="banner-texto"></span>
+    </div>
+    <button id="btn-ver-fiados" class="btn btn-small btn-dark">Ver detalle y abonos</button>
+  </section>
+
+  <!-- Resumen rápido del día -->
+  <section class="kpis">
+    <article class="kpi-card">
+      <span class="kpi-label">Ventas Hoy</span>
+      <strong id="kpi-ventas-hoy" class="kpi-value">$0.00</strong>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">Salidas Hoy (Prov./Repos.)</span>
+      <strong id="kpi-salidas-hoy" class="kpi-value danger">-$0.00</strong>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">Efectivo Neto Hoy</span>
+      <strong id="kpi-neto-hoy" class="kpi-value success">$0.00</strong>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">Promedio Diario</span>
+      <strong id="kpi-promedio-diario" class="kpi-value">$0.00</strong>
+    </article>
+  </section>
+
+  <!-- Cuerpo principal: Catálogo / Ítem libre a la izquierda, Carrito a la derecha -->
+  <main class="grid-main">
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Venta Rápida</h2>
+        <button id="btn-nuevo-producto" class="btn btn-small btn-outline">+ Nuevo Producto</button>
+      </div>
+
+      <!-- Formulario de ítem manual / monto libre -->
+      <form id="form-item-libre" class="item-libre-box">
+
+<!-- Selector rápido de medidas / presentaciones cuando eliges o buscas un producto -->
+      <div id="barra-medidas" class="barra-medidas hidden">
+        <div class="medidas-header">
+          <span>Producto seleccionado: <strong id="medida-prod-nombre">—</strong></span>
+          <span id="medida-prod-stock" class="muted"></span>
+          <button type="button" id="btn-limpiar-seleccion" class="btn btn-small btn-ghost">Quitar</button>
+        </div>
+        <div class="medidas-botones">
+          <button type="button" class="btn btn-small btn-outline" data-medida="4oz">4 oz (1/4 lb)</button>
+          <button type="button" class="btn btn-small btn-outline" data-medida="1/2lb">1/2 lb</button>
+          <button type="button" class="btn btn-small btn-outline" data-medida="1lb">1 lb</button>
+          <button type="button" class="btn btn-small btn-outline" data-medida="1ud">1 Unidad</button>
+        </div>
+      </div>
+
+      <!-- Sugerencias en vivo al escribir en Concepto / Producto -->
+      <div id="sugerencias-producto" class="sugerencias-box hidden"></div>
+
+        <div class="item-libre-grid">
+          <div class="field">
+            <label for="libre-nombre">Concepto / Producto</label>
+            <input type="text" id="libre-nombre" placeholder="Ej. Queso, Arroz, Copias..." required />
+          </div>
+          <div class="field">
+            <label for="libre-monto">Monto ($)</label>
+            <input type="number" id="libre-monto" step="0.01" min="0.01" placeholder="0.00" required />
+          </div>
+          <div class="field">
+            <label for="libre-categoria">Categoría</label>
+            <select id="libre-categoria">
+              <option value="Víveres">Víveres</option>
+              <option value="Lácteos y Carnes">Lácteos y Carnes</option>
+              <option value="Papelería e Impresiones">Papelería e Impresiones</option>
+              <option value="Limpieza y Hogar">Limpieza y Hogar</option>
+              <option value="Otros">Otros</option>
+            </select>
+          </div>
+          <div class="field field-btn">
+            <button type="submit" class="btn btn-primary">Agregar</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Filtro por categoría y botones del catálogo -->
+      <div id="filtros-categoria" class="chips"></div>
+      <div id="catalogo-grid" class="catalogo-grid"></div>
+    </section>
+
+    <!-- Ticket / Cobro -->
+    <aside class="panel carrito-panel">
+      <div class="panel-header">
+        <h2>Ticket Actual</h2>
+        <button id="btn-limpiar-carrito" class="btn btn-small btn-ghost">Vaciar</button>
+      </div>
+
+      <ul id="lista-carrito" class="carrito-lista">
+        <li class="vacio">Agrega un producto o escribe un monto libre para cobrar.</li>
+      </ul>
+
+      <div class="carrito-footer">
+        <div class="total-row">
+          <span>Total a cobrar</span>
+          <strong id="carrito-total">$0.00</strong>
+        </div>
+
+        <div class="field">
+          <label for="efectivo-recibido">Efectivo recibido (para calcular vuelto)</label>
+          <input type="number" id="efectivo-recibido" step="0.01" min="0" placeholder="Ej. 5.00" />
+        </div>
+
+        <div class="vuelto-row">
+          <span>Vuelto:</span>
+          <strong id="vuelto-calculado">$0.00</strong>
+        </div>
+
+        <div class="cobro-acciones">
+          <button id="btn-cobrar-efectivo" class="btn btn-success btn-lg">Cobrar Efectivo</button>
+          <button id="btn-cobrar-fiado" class="btn btn-warning btn-lg">Fiar Venta</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+
+  <!-- Modal: Gestión de Fiados y Abonos -->
+  <div id="modal-fiados" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3>Control de Fiados</h3>
+        <button class="btn-close" data-close="modal-fiados">&times;</button>
+      </div>
+      <div id="fiados-lista-detalle" class="fiados-lista"></div>
+    </div>
+  </div>
+
+
+
+  <!-- Modal: Nuevo Fiado Directo -->
+  <div id="modal-nuevo-fiado" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Registrar Fiado</h3>
+        <button class="btn-close" data-close="modal-nuevo-fiado">&times;</button>
+      </div>
+      <form id="form-nuevo-fiado" class="modal-form">
+        <div class="field">
+          <label for="fiado-cliente">Nombre o referencia (como lo recuerda tu tía)</label>
+          <input type="text" id="fiado-cliente" placeholder="Ej. Hermana del culto, Doña Rosa..." required />
+        </div>
+        <div class="field">
+          <label for="fiado-monto">Monto ($)</label>
+          <input type="number" id="fiado-monto" step="0.01" min="0.01" placeholder="0.00" required />
+        </div>
+        <div class="field">
+          <label for="fiado-detalle">Detalle (opcional)</label>
+          <input type="text" id="fiado-detalle" placeholder="Ej. 2 libras de arroz y 1 aceite" />
+        </div>
+        <button type="submit" class="btn btn-warning">Guardar Fiado</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Salida de Caja -->
+  <div id="modal-salida-caja" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Registrar Salida de Caja</h3>
+        <button class="btn-close" data-close="modal-salida-caja">&times;</button>
+      </div>
+      <form id="form-salida-caja" class="modal-form">
+        <div class="field">
+          <label for="salida-tipo">Motivo general</label>
+          <select id="salida-tipo">
+            <option value="Proveedor">Pago a proveedor</option>
+            <option value="Reposición rápida">Ir a comprar algo que faltó</option>
+            <option value="Gasto menor">Gasto menor de tienda/papelería</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="salida-monto">Monto que sale de caja ($)</label>
+          <input type="number" id="salida-monto" step="0.01" min="0.01" placeholder="0.00" required />
+        </div>
+        <div class="field">
+          <label for="salida-nota">Nota corta (opcional)</label>
+          <input type="text" id="salida-nota" placeholder="Ej. Pollo, queso, resma de hojas..." />
+        </div>
+        <button type="submit" class="btn btn-danger">Registrar Salida</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Nuevo Producto al Catálogo Rápido -->
+  <div id="modal-nuevo-producto" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Agregar Producto / Servicio Rápido</h3>
+        <button class="btn-close" data-close="modal-nuevo-producto">&times;</button>
+      </div>
+      <form id="form-nuevo-producto" class="modal-form">
+        <div class="field">
+          <label for="prod-nombre">Nombre</label>
+          <input type="text" id="prod-nombre" placeholder="Ej. Copia B/N, Fideo lazo, Papel higiénico" required />
+        </div>
+        <div class="field">
+          <label for="prod-precio">Precio sugerido ($)</label>
+          <input type="number" id="prod-precio" step="0.01" min="0.01" placeholder="0.25" required />
+        </div>
+        <div class="field">
+          <label for="prod-categoria">Categoría</label>
+          <select id="prod-categoria">
+            <option value="Papelería e Impresiones">Papelería e Impresiones</option>
+            <option value="Víveres">Víveres</option>
+            <option value="Lácteos y Carnes">Lácteos y Carnes</option>
+            <option value="Limpieza y Hogar">Limpieza y Hogar</option>
+            <option value="Otros">Otros</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="prod-stock">Stock inicial (opcional — deja vacío si no controlas stock)</label>
+          <input type="number" id="prod-stock" step="0.01" min="0" placeholder="Ej. 20 (unidades o libras)" />
+        </div>
+        <button type="submit" class="btn btn-primary">Guardar en Catálogo</button>
+      </form>
+    </div>
+  </div>
+
+
+
+<!-- Estadísticas básicas: gráfica, top vendidos y movimientos recientes -->
+  <section class="grid-secondary">
+    <article class="panel">
+      <div class="panel-header">
+        <h2>Ventas por Día ($)</h2>
+        <span class="muted" id="grafica-resumen"></span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="grafica-ventas"></canvas>
+      </div>
+    </article>
+
+    <article class="panel">
+      <h2>Más Vendidos / Mayor Ingreso</h2>
+      <ul id="lista-top-productos" class="ranking-lista">
+        <li class="muted">Aún no hay ventas registradas.</li>
+      </ul>
+    </article>
+
+    <article class="panel panel-span-2">
+      <h2>Movimientos de Hoy (Ventas y Salidas)</h2>
+      <ul id="lista-movimientos-hoy" class="movimientos-lista">
+        <li class="muted">Sin movimientos registrados hoy.</li>
+      </ul>
+    </article>
+  </section>
+
+
+</main>
+
+
+<!-- VISTA 2: INVENTARIO A PANTALLA COMPLETA -->
+<section id="vista-inventario" class="vista-pantalla hidden" aria-label="Vista completa de inventario">
+  <div class="inv-page-header">
+    <div>
+      <h2>Inventario y Movimientos</h2>
+      <small class="muted">Control de stock, precio de compra, ventas (7d) y cronología</small>
+    </div>
+    <button type="button" id="btn-volver-caja" class="btn btn-primary">← Volver a Caja</button>
+  </div>
+
+  <div class="inventario-filtros">
+    <input type="search" id="buscar-inventario" placeholder="Buscar producto o categoría..." />
+    <select id="filtro-estado-inventario">
+      <option value="todos">Todos los estados</option>
+      <option value="ok">Disponible</option>
+      <option value="bajo">Stock bajo</option>
+      <option value="agotado">Agotado</option>
+    </select>
+  </div>
+
+  <div class="tabla-inv-wrapper">
+    <table class="tabla-inv">
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th>Estado</th>
+          <th>Stock</th>
+          <th>Vendido (7d)</th>
+          <th>Compra</th>
+          <th>Venta</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody id="inventario-lista"></tbody>
+    </table>
+  </div>
+
+  <div id="inventario-detalle-producto" class="inv-detalle hidden"></div>
+</section>
+
+
+<!-- Modal Bloqueante: Inicio de Sesión -->
+<div id="modal-login" class="modal login-overlay" role="dialog" aria-modal="true" aria-labelledby="login-titulo">
+  <div class="modal-card login-card-unified">
+    <div class="login-brand-top">
+      <img src="LOGO.png" alt="Bazar & Papelería D' Mi Barrio" />
+    </div>
+
+    <div class="modal-header login-header-centered">
+      <h3 id="login-titulo">Acceso a Caja y Tienda</h3>
+    </div>
+
+    <form id="form-login" class="modal-form">
+      <div class="field">
+        <label for="login-email">Correo autorizado</label>
+        <input type="email" id="login-email" autocomplete="username" placeholder="Ej. caja@tienda.local" required />
+      </div>
+      <div class="field">
+        <label for="login-password">Contraseña</label>
+        <div class="password-wrap">
+          <input type="password" id="login-password" autocomplete="current-password" placeholder="••••••••" required />
+          <button
+            type="button"
+            id="btn-toggle-password"
+            class="btn-toggle-pass"
+            aria-label="Mostrar u ocultar contraseña"
+            aria-pressed="false"
+            title="Mostrar / ocultar contraseña"
+          >🧑‍💻</button>
+        </div>
+      </div>
+      <p id="login-error" class="muted hidden" role="alert"></p>
+      <button type="submit" id="btn-login-submit" class="btn btn-primary btn-lg">Iniciar Sesión</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const passInput = document.getElementById("login-password");
+    const toggleBtn = document.getElementById("btn-toggle-password");
+
+    if (passInput && toggleBtn) {
+      toggleBtn.addEventListener("click", () => {
+        const isHidden = passInput.type === "password";
+        passInput.type = isHidden ? "text" : "password";
+        toggleBtn.setAttribute("aria-pressed", String(isHidden));
+        toggleBtn.classList.toggle("is-visible", isHidden);
+        passInput.focus();
+      });
+    }
+  });
+</script>
+
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script type="module" src="js/app.js"></script>
+
+</body>
+</html>
