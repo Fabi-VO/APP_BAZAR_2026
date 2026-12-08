@@ -3,7 +3,6 @@ import {
   getDoc,
   setDoc,
   onSnapshot,
-  enableIndexedDbPersistence
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 import { auth, db, tiendaDocRef } from "./firebase-config.js";
@@ -368,11 +367,7 @@ function cargarEstado() {
 
 async function initFirebase() {
   try {
-    try {
-      await enableIndexedDbPersistence(db);
-    } catch {
-      // Evita aviso si hay más de una pestaña abierta
-    }
+    
 
     const snap = await getDoc(tiendaDocRef);
     if (!snap.exists()) {
