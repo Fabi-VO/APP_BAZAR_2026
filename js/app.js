@@ -367,8 +367,6 @@ function cargarEstado() {
 
 async function initFirebase() {
   try {
-    
-
     const snap = await getDoc(tiendaDocRef);
     if (!snap.exists()) {
       ignorarSiguienteSnapshot = true;
