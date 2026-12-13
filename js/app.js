@@ -86,6 +86,8 @@ const CATEGORIAS = [
   "Todas",
   "Papelería e Impresiones",
   "Bebidas",
+  "Galletas",
+  "Helados",
   "Víveres",
   "Lácteos y Carnes",
   "Limpieza y Hogar",
