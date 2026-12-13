@@ -85,6 +85,7 @@ const CLAVE_IMPORTAR_JSON = "12345"; // Cambia esta clave por la que tú quieras
 const CATEGORIAS = [
   "Todas",
   "Papelería e Impresiones",
+  "Bebidas",
   "Víveres",
   "Lácteos y Carnes",
   "Limpieza y Hogar",
