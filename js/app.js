@@ -185,14 +185,18 @@ function cambiarVista(vista) {
   const vistaCaja = document.getElementById("vista-caja");
   const vistaInventario = document.getElementById("vista-inventario");
   const vistaEstadisticas = document.getElementById("vista-estadisticas");
+  const vistaCompras = document.getElementById("vista-compras");
   if (!vistaCaja || !vistaInventario) return;
 
   vistaCaja.classList.add("hidden");
   vistaInventario.classList.add("hidden");
   vistaEstadisticas?.classList.add("hidden");
+  vistaCompras?.classList.add("hidden");
 
   const vistaFinal =
-    vista === "inventario" || vista === "estadisticas" ? vista : "caja";
+    vista === "inventario" || vista === "estadisticas" || vista === "compras"
+      ? vista
+      : "caja";
 
   if (vistaFinal === "inventario") {
     vistaInventario.classList.remove("hidden");
@@ -200,6 +204,9 @@ function cambiarVista(vista) {
   } else if (vistaFinal === "estadisticas") {
     vistaEstadisticas?.classList.remove("hidden");
     renderKPIsYEstadisticas();
+  } else if (vistaFinal === "compras") {
+    vistaCompras?.classList.remove("hidden");
+    renderComprasMensuales();
   } else {
     vistaCaja.classList.remove("hidden");
     renderAll();
@@ -216,6 +223,10 @@ document.getElementById("btn-ver-estadisticas")?.addEventListener("click", () =>
   cambiarVista("estadisticas");
 });
 
+document.getElementById("btn-ver-compras")?.addEventListener("click", () => {
+  cambiarVista("compras");
+});
+
 document.getElementById("btn-volver-caja")?.addEventListener("click", () => {
   cambiarVista("caja");
 });
@@ -224,11 +235,16 @@ document.getElementById("btn-volver-caja-stats")?.addEventListener("click", () =
   cambiarVista("caja");
 });
 
+document.getElementById("btn-volver-caja-compras")?.addEventListener("click", () => {
+  cambiarVista("caja");
+});
+
 let state = {
   productos: PRODUCTOS_INICIALES,
   ventas: [],
   salidas: [],
   fiados: [],
+  compras: [],
   carrito: [],
   categoriaActiva: "Todas",
   productoSeleccionado: null
@@ -254,6 +270,7 @@ async function guardarEstado() {
         productos: state.productos,
         ventas: state.ventas,
         salidas: state.salidas,
+        compras: state.compras,
         fiados: state.fiados,
         updatedAt: Date.now()
       },
@@ -272,6 +289,7 @@ function exportarRespaldoJSON() {
       productos: state.productos || [],
       ventas: state.ventas || [],
       salidas: state.salidas || [],
+      compras: state.compras || [],
       fiados: state.fiados || []
     }
   };
@@ -335,6 +353,7 @@ function importarRespaldoJSON(archivo, modo = "reemplazar") {
           if (Array.isArray(fuente.ventas)) state.ventas = fuente.ventas;
           if (Array.isArray(fuente.salidas)) state.salidas = fuente.salidas;
           if (Array.isArray(fuente.fiados)) state.fiados = fuente.fiados;
+          if (Array.isArray(fuente.compras)) state.compras = fuente.compras;
         }
 
         state.carrito = [];
@@ -363,6 +382,7 @@ function cargarEstado() {
     state.productos = parsed.productos || PRODUCTOS_INICIALES;
     state.ventas = parsed.ventas || [];
     state.salidas = parsed.salidas || [];
+    state.compras = parsed.compras || [];
     state.fiados = parsed.fiados || [];
   } catch {
     // Si hay corrupción local, conserva estado inicial limpio
@@ -378,6 +398,7 @@ async function initFirebase() {
         productos: state.productos,
         ventas: state.ventas,
         salidas: state.salidas,
+        compras: state.compras,
         fiados: state.fiados,
         updatedAt: Date.now()
       });
@@ -393,6 +414,7 @@ async function initFirebase() {
       state.productos = data.productos || PRODUCTOS_INICIALES;
       state.ventas = data.ventas || [];
       state.salidas = data.salidas || [];
+      state.compras = data.compras || [];
       state.fiados = data.fiados || [];
       guardarLocalSolo();
       renderAll();
@@ -1741,9 +1763,145 @@ function renderAll() {
   renderCarrito();
 }
 
+
+function mesClaveDesdeFecha(fechaISO = "") {
+  return String(fechaISO || hoyISO()).slice(0, 7);
+}
+
+function formatearNombreMes(mesClave) {
+  const [anio, mes] = String(mesClave).split("-");
+  if (!anio || !mes) return mesClave;
+  return new Date(Number(anio), Number(mes) - 1, 1).toLocaleDateString("es-EC", {
+    month: "long",
+    year: "numeric"
+  });
+}
+
+function renderComprasMensuales() {
+  const compras = Array.isArray(state.compras) ? state.compras : [];
+  const inputFecha = document.getElementById("compra-fecha");
+  if (inputFecha && !inputFecha.value) {
+    inputFecha.value = hoyISO();
+  }
+
+  const mesActual = mesClaveDesdeFecha(hoyISO());
+  const porMes = {};
+  compras.forEach((c) => {
+    const clave = mesClaveDesdeFecha(c.fecha);
+    if (!porMes[clave]) porMes[clave] = { total: 0, count: 0 };
+    porMes[clave].total += Number(c.monto || 0);
+    porMes[clave].count += 1;
+  });
+
+  const elLabel = document.getElementById("kpi-compras-mes-label");
+  if (elLabel) elLabel.textContent = `Total ${formatearNombreMes(mesActual)}`;
+  document.getElementById("kpi-compras-mes-total").textContent = money(porMes[mesActual]?.total || 0);
+  document.getElementById("kpi-compras-mes-count").textContent = String(porMes[mesActual]?.count || 0);
+  document.getElementById("kpi-compras-total-hist").textContent = money(
+    compras.reduce((acc, c) => acc + Number(c.monto || 0), 0)
+  );
+
+  const mesesOrdenados = Object.keys(porMes).sort().reverse();
+  const selectMes = document.getElementById("filtro-mes-compras");
+  if (selectMes) {
+    const valorPrevio = selectMes.value;
+    selectMes.innerHTML = `<option value="todos">Todos los meses</option>`;
+    mesesOrdenados.forEach((clave) => {
+      const opt = document.createElement("option");
+      opt.value = clave;
+      opt.textContent = formatearNombreMes(clave);
+      selectMes.appendChild(opt);
+    });
+    if ([...selectMes.options].some((o) => o.value === valorPrevio)) {
+      selectMes.value = valorPrevio;
+    }
+  }
+
+  const listaMeses = document.getElementById("lista-resumen-meses-compras");
+  if (listaMeses) {
+    listaMeses.innerHTML = mesesOrdenados.length
+      ? mesesOrdenados
+          .map(
+            (clave) => `
+              <li class="ranking-item">
+                <strong style="text-transform:capitalize;">${formatearNombreMes(clave)}</strong>
+                <span><small class="muted">${porMes[clave].count} comp.</small> <strong>${money(porMes[clave].total)}</strong></span>
+              </li>
+            `
+          )
+          .join("")
+      : `<li class="muted">Sin compras registradas aún.</li>`;
+  }
+
+  const filtroMes = selectMes?.value || "todos";
+  const filtradas = compras
+    .filter((c) => filtroMes === "todos" || mesClaveDesdeFecha(c.fecha) === filtroMes)
+    .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+
+  const tbody = document.getElementById("compras-lista-detalle");
+  if (tbody) {
+    tbody.innerHTML = filtradas.length
+      ? filtradas
+          .map(
+            (c) => `
+              <tr>
+                <td>${c.fecha}</td>
+                <td><strong>${c.proveedor}</strong></td>
+                <td>${c.nota || "—"}</td>
+                <td><strong>${money(c.monto)}</strong></td>
+                <td>
+                  <button type="button" class="btn btn-small btn-ghost danger btn-borrar-compra" data-id="${c.id}">
+                    Eliminar
+                  </button>
+                </td>
+              </tr>
+            `
+          )
+          .join("")
+      : `<tr><td colspan="5" class="muted">No hay compras en este filtro.</td></tr>`;
+
+    tbody.querySelectorAll(".btn-borrar-compra").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!confirm("¿Eliminar este registro de compra?")) return;
+        state.compras = state.compras.filter((c) => c.id !== btn.dataset.id);
+        guardarEstado();
+        renderComprasMensuales();
+      });
+    });
+  }
+}
+
+
 // --- Eventos ---
 document.getElementById("buscar-inventario")?.addEventListener("input", renderInventario);
 document.getElementById("filtro-estado-inventario")?.addEventListener("change", renderInventario);
+
+
+document.getElementById("form-compra-mensual")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const fecha = document.getElementById("compra-fecha").value || hoyISO();
+  const proveedor = document.getElementById("compra-proveedor").value.trim();
+  const monto = parseFloat(document.getElementById("compra-monto").value);
+  const nota = document.getElementById("compra-nota").value.trim();
+  if (!proveedor || !(monto > 0)) return;
+
+  state.compras = Array.isArray(state.compras) ? state.compras : [];
+  state.compras.push({
+    id: "c_" + Date.now(),
+    fecha,
+    proveedor,
+    monto: Number(monto.toFixed(2)),
+    nota
+  });
+
+  guardarEstado();
+  e.target.reset();
+  document.getElementById("compra-fecha").value = hoyISO();
+  renderComprasMensuales();
+});
+
+document.getElementById("filtro-mes-compras")?.addEventListener("change", renderComprasMensuales);
+
 
 document.getElementById("libre-nombre")?.addEventListener("input", (e) => {
   const valor = e.target.value;
