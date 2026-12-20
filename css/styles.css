@@ -746,3 +746,57 @@ select:focus {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
+
+
+
+
+
+
+.carrito-panel {
+  border: 2px solid #1d4ed8;
+  box-shadow: 0 8px 24px rgba(29, 78, 216, 0.12);
+}
+
+@keyframes ticketEntrada {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.carrito-item {
+  animation: ticketEntrada 0.18s ease-out;
+}
+
+@keyframes pulsoProducto {
+  0%, 100% {
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 0 rgba(29, 78, 216, 0.28);
+  }
+  50% {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 6px rgba(29, 78, 216, 0);
+  }
+}
+
+#libre-nombre {
+  border: 1.5px solid #1d4ed8;
+  animation: pulsoProducto 2.2s ease-in-out 20;
+}
+
+#libre-nombre:focus,
+#libre-nombre:not(:placeholder-shown) {
+  animation: none;
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.16);
+}
+
+.item-libre-box {
+  border: 2px solid #1d4ed8;
+  border-style: solid;
+  box-shadow: 0 8px 24px rgba(29, 78, 216, 0.12);
+}
