@@ -489,6 +489,11 @@ function seleccionarProductoParaMedida(prod) {
       btn.classList.toggle("hidden", !esHuevo);
     });
 
+const btn1ud = barra.querySelector('[data-medida="1ud"]');
+if (btn1ud) {
+  btn1ud.textContent = esHuevo ? "1 ud. ($0.20)" : "1 Unidad";
+}
+  
   barra.classList.remove("hidden");
 }
 
