@@ -104,6 +104,7 @@ const PRODUCTOS_INICIALES = [
   { id: "p7", nombre: "Arroz (libra)", precio: 0.65, categoria: "Víveres", stock: 40 },
   { id: "p8", nombre: "Queso", precio: 1.50, categoria: "Lácteos y Carnes", stock: null },
   { id: "p9", nombre: "Pollo", precio: 1.50, categoria: "Lácteos y Carnes", stock: null },
+  { id: "p10", nombre: "Huevos", precio: 0.20, categoria: "Lácteos y Carnes", stock: 30, tipoVenta: "huevos" },
 ];
 
 function hoyISO() {
@@ -420,6 +421,13 @@ function limpiarSeleccionProducto() {
   if (barra) barra.classList.add("hidden");
 }
 
+function esProductoHuevos(prod) {
+  if (!prod) return false;
+  if (prod.tipoVenta === "huevos" || prod.esHuevo === true) return true;
+  const nom = normalizarTexto(prod.nombre || "");
+  return nom.includes("huevo") || nom.includes("huevos");
+}
+
 function esProductoSellado(prod) {
   if (!prod) return false;
   const nom = normalizarTexto(prod.nombre || "");
@@ -466,10 +474,20 @@ function seleccionarProductoParaMedida(prod) {
       : "Sin control de stock";
   document.getElementById("medida-prod-stock").textContent = stockTxt;
 
-  const permitePeso = esProductoPorPeso(prod);
-  barra.querySelectorAll('[data-medida="4oz"], [data-medida="1/2lb"], [data-medida="1lb"]').forEach((btn) => {
-    btn.classList.toggle("hidden", !permitePeso);
-  });
+  const esHuevo = esProductoHuevos(prod);
+  const permitePeso = !esHuevo && esProductoPorPeso(prod);
+
+  barra
+    .querySelectorAll('[data-medida="4oz"], [data-medida="1/2lb"], [data-medida="1lb"]')
+    .forEach((btn) => {
+      btn.classList.toggle("hidden", !permitePeso);
+    });
+
+  barra
+    .querySelectorAll('[data-medida="3ud"], [data-medida="6ud"]')
+    .forEach((btn) => {
+      btn.classList.toggle("hidden", !esHuevo);
+    });
 
   barra.classList.remove("hidden");
 }
@@ -484,8 +502,15 @@ function aplicarMedidaRapida(tipoMedida) {
   const montoRaw = String(document.getElementById("libre-monto").value || "").replace(",", ".");
   const montoActual = parseFloat(montoRaw) || 0;
   const cat = prod.categoria;
+  const esHuevo = esProductoHuevos(prod);
 
-  const basePrecio = Number(prod.precio) > 0 ? Number(prod.precio) : montoActual;
+  const basePrecio =
+    Number(prod.precio) > 0
+      ? Number(prod.precio)
+      : esHuevo
+        ? 0.2
+        : montoActual;
+
   if (!(basePrecio > 0)) {
     alert("El producto seleccionado no tiene un precio base válido.");
     return;
@@ -496,12 +521,21 @@ function aplicarMedidaRapida(tipoMedida) {
     "4oz": { factor: 0.25, descStock: 0.25, etiqueta: "4 oz" },
     "1/2lb": { factor: 0.5, descStock: 0.5, etiqueta: "1/2 lb" },
     "1lb": { factor: 1, descStock: 1, etiqueta: "1 lb" },
-    "1ud": { factor: 1, descStock: 1, etiqueta: "1 ud." }
+    "1ud": { factor: 1, descStock: 1, etiqueta: "1 ud." },
+    "3ud": { precioFijo: 0.5, descStock: 3, etiqueta: "3 uds." },
+    "6ud": { precioFijo: 1.0, descStock: 6, etiqueta: "6 uds." }
   };
 
   const medidaSegura = sellado ? "1ud" : tipoMedida;
   const cfg = mapas[medidaSegura] || mapas["1ud"];
-  const precioCalculado = Number((basePrecio * cfg.factor).toFixed(2));
+
+  const precioCalculado =
+    esHuevo && medidaSegura === "1ud"
+      ? 0.2
+      : cfg.precioFijo !== undefined
+        ? Number(cfg.precioFijo.toFixed(2))
+        : Number((basePrecio * cfg.factor).toFixed(2));
+
   const nombreFinal = sellado ? prod.nombre : `${prod.nombre} (${cfg.etiqueta})`;
 
   agregarAlCarrito({
