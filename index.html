@@ -16,6 +16,7 @@
     </div>
     <div class="topbar-actions">
       <button id="btn-ver-estadisticas" type="button" class="btn btn-outline">Estadísticas</button>
+      <button id="btn-ver-compras" type="button" class="btn btn-outline">Compras Mensuales</button>
       <button id="btn-ver-inventario" type="button" class="btn btn-outline">Ver Inventario</button>
       <button id="btn-abrir-fiado" class="btn btn-warning">+ Registrar Fiado</button>
       <button id="btn-abrir-salida" class="btn btn-outline">+ Salida de Caja</button>
@@ -261,6 +262,97 @@
         </form>
       </div>
     </div>
+
+
+<!-- VISTA 4: COMPRAS MENSUALES -->
+<section id="vista-compras" class="vista-pantalla hidden" aria-label="Vista de compras mensuales">
+  <div class="inv-page-header">
+    <div>
+      <h2>Compras Mensuales</h2>
+      <small class="muted">Registro independiente de surtido por mes (no afecta la caja del día)</small>
+    </div>
+    <div class="inv-header-acciones">
+      <button type="button" id="btn-volver-caja-compras" class="btn btn-primary">← Volver a Caja</button>
+    </div>
+  </div>
+
+  <section class="kpis">
+    <article class="kpi-card">
+      <span class="kpi-label" id="kpi-compras-mes-label">Total Mes Actual</span>
+      <strong id="kpi-compras-mes-total" class="kpi-value">$0.00</strong>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">Compras en el Mes</span>
+      <strong id="kpi-compras-mes-count" class="kpi-value">0</strong>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">Acumulado Histórico</span>
+      <strong id="kpi-compras-total-hist" class="kpi-value">$0.00</strong>
+    </article>
+  </section>
+
+  <div class="grid-main">
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Registrar Compra</h2>
+      </div>
+      <form id="form-compra-mensual" class="modal-form">
+        <div class="field">
+          <label for="compra-fecha">Fecha</label>
+          <input type="date" id="compra-fecha" required />
+        </div>
+        <div class="field">
+          <label for="compra-proveedor">Proveedor / Lugar</label>
+          <input type="text" id="compra-proveedor" placeholder="Ej. El Pañora" required />
+        </div>
+        <div class="field">
+          <label for="compra-monto">Monto ($)</label>
+          <input type="number" id="compra-monto" step="0.01" min="0.01" placeholder="90.00" required />
+        </div>
+        <div class="field">
+          <label for="compra-nota">Nota breve (qué se compró)</label>
+          <input type="text" id="compra-nota" placeholder="Ej. Aceite, arroz, fundas, azúcar..." />
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg">Guardar Compra</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Resumen por Mes</h2>
+        <select id="filtro-mes-compras">
+          <option value="todos">Todos los meses</option>
+        </select>
+      </div>
+      <ul id="lista-resumen-meses-compras" class="ranking-lista">
+        <li class="muted">Sin compras registradas aún.</li>
+      </ul>
+    </section>
+  </div>
+
+  <section class="panel" style="margin-top: 16px;">
+    <div class="panel-header">
+      <h2>Detalle de Compras</h2>
+    </div>
+    <div class="tabla-inv-wrapper">
+      <table class="tabla-inv">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Proveedor</th>
+            <th>Nota</th>
+            <th>Monto</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody id="compras-lista-detalle"></tbody>
+      </table>
+    </div>
+  </section>
+</section>
+
+
+
 
   <!-- VISTA 2: INVENTARIO A PANTALLA COMPLETA -->
   <section id="vista-inventario" class="vista-pantalla hidden" aria-label="Vista completa de inventario">
