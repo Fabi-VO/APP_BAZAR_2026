@@ -457,7 +457,7 @@ function esProductoSellado(prod) {
     nom.includes("1kg") ||
     nom.includes("1 kg") ||
     nom.includes("kg") ||
-    nom.includes("cafe") ||
+    nom.includes("paquet") ||
     nom.includes("funda") ||
     nom.includes("sellad")
   );
