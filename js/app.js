@@ -94,18 +94,7 @@ const CATEGORIAS = [
   "Otros"
 ];
 
-const PRODUCTOS_INICIALES = [
-  { id: "p1", nombre: "Copia B/N", precio: 0.05, categoria: "Papelería e Impresiones", stock: null },
-  { id: "p2", nombre: "Impresión B/N", precio: 0.10, categoria: "Papelería e Impresiones", stock: null },
-  { id: "p3", nombre: "Impresión Color", precio: 0.25, categoria: "Papelería e Impresiones", stock: null },
-  { id: "p4", nombre: "Lápiz / Esfero", precio: 0.35, categoria: "Papelería e Impresiones", stock: 30 },
-  { id: "p5", nombre: "Papel Higiénico", precio: 0.75, categoria: "Limpieza y Hogar", stock: 20 },
-  { id: "p6", nombre: "Fideo (funda)", precio: 0.80, categoria: "Víveres", stock: 25 },
-  { id: "p7", nombre: "Arroz (libra)", precio: 0.65, categoria: "Víveres", stock: 40 },
-  { id: "p8", nombre: "Queso", precio: 1.50, categoria: "Lácteos y Carnes", stock: null },
-  { id: "p9", nombre: "Pollo", precio: 1.50, categoria: "Lácteos y Carnes", stock: null },
-  { id: "p10", nombre: "Huevos", precio: 0.20, categoria: "Lácteos y Carnes", stock: 30, tipoVenta: "huevos" },
-];
+const PRODUCTOS_INICIALES = [];
 
 function hoyISO() {
   const d = new Date();
@@ -122,49 +111,6 @@ function diasDesde(fechaISO) {
   return Math.max(0, diff);
 }
 
-function crearDatosDemo() {
-  const hace3Dias = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
-  const ayer = new Date(Date.now() - 1 * 86400000).toISOString().slice(0, 10);
-
-  return {
-    productos: PRODUCTOS_INICIALES,
-    ventas: [
-      {
-        id: "v_demo_1",
-        fecha: ayer,
-        hora: "16:20",
-        metodo: "efectivo",
-        total: 14.50,
-        items: [
-          { nombre: "Impresión Color", precio: 0.25, cantidad: 10, categoria: "Papelería e Impresiones" },
-          { nombre: "Arroz (libra)", precio: 0.65, cantidad: 8, categoria: "Víveres" },
-          { nombre: "Queso / Pollo", precio: 1.50, cantidad: 4, categoria: "Lácteos y Carnes" }
-        ]
-      }
-    ],
-    salidas: [
-      {
-        id: "s_demo_1",
-        fecha: ayer,
-        hora: "11:10",
-        tipo: "Proveedor",
-        monto: 6.00,
-        nota: "Queso fresco"
-      }
-    ],
-    fiados: [
-      {
-        id: "f_demo_1",
-        cliente: "Hermana del culto",
-        saldo: 3.00,
-        fechaInicio: hace3Dias,
-        hora: "15:00",
-        detalle: "Víveres y copias",
-        estado: "pendiente"
-      }
-    ]
-  };
-}
 
 let productoInventarioActivoId = null;
 
@@ -2189,18 +2135,6 @@ document.getElementById("form-nuevo-producto")?.addEventListener("submit", (e) =
   cerrarModal("modal-nuevo-producto");
 });
 
-document.getElementById("btn-reset-demo")?.addEventListener("click", () => {
-  const demo = crearDatosDemo();
-  state.productos = demo.productos;
-  state.ventas = demo.ventas;
-  state.salidas = demo.salidas;
-  state.fiados = demo.fiados;
-  state.carrito = [];
-  limpiarSeleccionProducto();
-  guardarEstado();
-  renderAll();
-  renderInventario();
-});
 
 function iniciarTienda(_user) {
   sincronizarBotonesPorVista("caja");
