@@ -457,7 +457,6 @@ function esProductoSellado(prod) {
     nom.includes("1kg") ||
     nom.includes("1 kg") ||
     nom.includes("kg") ||
-    nom.includes("paquet") ||
     nom.includes("funda") ||
     nom.includes("sellad")
   );
@@ -1323,6 +1322,91 @@ function actualizarImagenProducto(productoId, imagenDataUrl) {
   renderInventario();
 }
 
+
+let camaraStream = null;
+let camaraFacingMode = "environment"; // "environment" = trasera en celular, "user" = frontal/webcam
+let camaraProductoId = null;
+
+function detenerCamara() {
+  if (camaraStream) {
+    camaraStream.getTracks().forEach((track) => track.stop());
+    camaraStream = null;
+  }
+  const video = document.getElementById("video-camara-prod");
+  if (video) video.srcObject = null;
+}
+
+function cerrarModalCamara() {
+  detenerCamara();
+  camaraProductoId = null;
+  document.getElementById("modal-camara-producto")?.classList.add("hidden");
+}
+
+async function iniciarStreamCamara() {
+  detenerCamara();
+  const video = document.getElementById("video-camara-prod");
+  const estado = document.getElementById("camara-estado");
+  if (!video) return;
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (estado) {
+      estado.textContent = "Tu navegador no permite acceso a la cámara. Usa 'Subir foto'.";
+    }
+    return;
+  }
+
+  try {
+    if (estado) estado.textContent = "Abriendo cámara...";
+    try {
+      camaraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: camaraFacingMode } },
+        audio: false
+      });
+    } catch {
+      // Fallback para laptops o equipos que no aceptan facingMode
+      camaraStream = await navigator.mediaDevices.getUserMedia({
+        video: true,
+        audio: false
+      });
+    }
+
+    video.srcObject = camaraStream;
+    await video.play();
+    if (estado) estado.textContent = "Enfoca el producto y presiona 'Capturar Foto'.";
+  } catch (err) {
+    console.error("Error abriendo cámara:", err);
+    if (estado) {
+      estado.textContent = "No se pudo acceder a la cámara. Revisa los permisos del navegador.";
+    }
+  }
+}
+
+function abrirCamaraParaProducto(productoId) {
+  camaraProductoId = productoId;
+  document.getElementById("modal-camara-producto")?.classList.remove("hidden");
+  iniciarStreamCamara();
+}
+
+function capturarFotoDesdeVideo(maxSize = 112, calidad = 0.72) {
+  const video = document.getElementById("video-camara-prod");
+  if (!video || !video.videoWidth || !video.videoHeight) return null;
+
+  const canvas = document.createElement("canvas");
+  const escala = Math.min(1, maxSize / Math.max(video.videoWidth, video.videoHeight));
+  const w = Math.max(1, Math.round(video.videoWidth * escala));
+  const h = Math.max(1, Math.round(video.videoHeight * escala));
+
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(video, 0, 0, w, h);
+
+  return canvas.toDataURL("image/jpeg", calidad);
+}
+
+
 function renderMiniaturaHtml(prod, px = 28) {
   if (prod?.imagen) {
     return `<img src="${prod.imagen}" alt="${String(prod.nombre || "").replace(/"/g, "&quot;")}" style="width:${px}px;height:${px}px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0;flex-shrink:0;background:#fff;" />`;
@@ -1547,18 +1631,21 @@ function renderDetalleInventarioProducto() {
       <button type="button" class="btn btn-small btn-ghost danger" id="btn-eliminar-prod-inv">Eliminar Producto</button>
     </form>
 
-    <div style="margin-top: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-      ${renderMiniaturaHtml(prod, 64)}
-      <label class="btn btn-small btn-outline" style="cursor: pointer; margin: 0;">
-        ${prod.imagen ? "Cambiar foto" : "+ Subir foto"}
-        <input type="file" id="input-foto-prod-inv" accept="image/*" style="display: none;" />
-      </label>
-      ${
-        prod.imagen
-          ? `<button type="button" class="btn btn-small btn-ghost danger" id="btn-quitar-foto-prod-inv">Quitar foto</button>`
-          : ""
-      }
-    </div>
+  <div style="margin-top: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        ${renderMiniaturaHtml(prod, 64)}
+        <label class="btn btn-small btn-outline" style="cursor: pointer; margin: 0;">
+          ${prod.imagen ? "Subir otra foto" : "+ Subir foto"}
+          <input type="file" id="input-foto-prod-inv" accept="image/*" style="display: none;" />
+        </label>
+        <button type="button" class="btn btn-small btn-primary" id="btn-tomar-foto-prod-inv">
+          Tomar foto
+        </button>
+        ${
+          prod.imagen
+            ? `<button type="button" class="btn btn-small btn-ghost danger" id="btn-quitar-foto-prod-inv">Quitar foto</button>`
+            : ""
+        }
+      </div>
 
     <ul class="inv-historial">${historialHtml}</ul>
   `;
@@ -1566,6 +1653,10 @@ function renderDetalleInventarioProducto() {
   document.getElementById("btn-cerrar-detalle-inv")?.addEventListener("click", () => {
     productoInventarioActivoId = null;
     renderDetalleInventarioProducto();
+  });
+
+  document.getElementById("btn-tomar-foto-prod-inv")?.addEventListener("click", () => {
+    abrirCamaraParaProducto(prod.id);
   });
 
   box.querySelector(".inv-form-entrada")?.addEventListener("submit", (e) => {
@@ -2117,3 +2208,24 @@ function iniciarTienda(_user) {
   renderAll();
   initFirebase();
 }
+
+
+document.getElementById("btn-cerrar-camara")?.addEventListener("click", cerrarModalCamara);
+document.getElementById("btn-cancelar-camara")?.addEventListener("click", cerrarModalCamara);
+
+document.getElementById("btn-cambiar-camara")?.addEventListener("click", () => {
+  camaraFacingMode = camaraFacingMode === "environment" ? "user" : "environment";
+  iniciarStreamCamara();
+});
+
+document.getElementById("btn-capturar-foto-camara")?.addEventListener("click", () => {
+  if (!camaraProductoId) return;
+  const miniatura = capturarFotoDesdeVideo(112, 0.72);
+  if (!miniatura) {
+    alert("La cámara aún está cargando. Intenta de nuevo en un segundo.");
+    return;
+  }
+  actualizarImagenProducto(camaraProductoId, miniatura);
+  cerrarModalCamara();
+});
+
