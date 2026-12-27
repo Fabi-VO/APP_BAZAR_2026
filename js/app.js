@@ -204,9 +204,46 @@ function guardarLocalSolo() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(persistente));
 }
 
+let pendienteSync = false;
+let reintentoSyncEnCurso = false;
+
+function actualizarIndicadorSync(estado, detalle = "") {
+  const el = document.getElementById("estado-sync");
+  if (!el) return;
+
+  if (estado === "guardando") {
+    el.textContent = "Guardando...";
+    el.className = "estado-sync muted";
+  } else if (estado === "ok") {
+    el.textContent = "Nube al día";
+    el.className = "estado-sync success";
+  } else if (estado === "pendiente") {
+    el.textContent = detalle || "Solo aquí (pendiente nube)";
+    el.className = "estado-sync warning";
+  } else {
+    el.textContent = detalle || "Error al guardar en nube";
+    el.className = "estado-sync danger";
+  }
+}
+
 async function guardarEstado() {
   guardarLocalSolo();
-  if (!tiendaDocRef || !auth.currentUser) return;
+
+  if (!tiendaDocRef || !auth.currentUser) {
+    pendienteSync = true;
+    actualizarIndicadorSync("pendiente", "Sin sesión — guardado local");
+    return;
+  }
+
+  if (!navigator.onLine) {
+    pendienteSync = true;
+    actualizarIndicadorSync("pendiente", "Sin internet — pendiente");
+    return;
+  }
+
+  if (reintentoSyncEnCurso) return;
+  reintentoSyncEnCurso = true;
+  actualizarIndicadorSync("guardando");
 
   try {
     ignorarSiguienteSnapshot = true;
@@ -222,8 +259,15 @@ async function guardarEstado() {
       },
       { merge: true }
     );
+    pendienteSync = false;
+    actualizarIndicadorSync("ok");
   } catch (err) {
+    ignorarSiguienteSnapshot = false;
+    pendienteSync = true;
     console.error("Error guardando en Firestore:", err);
+    actualizarIndicadorSync("error", "No subió a nube (reintentará)");
+  } finally {
+    reintentoSyncEnCurso = false;
   }
 }
 
@@ -2139,6 +2183,7 @@ document.getElementById("form-nuevo-producto")?.addEventListener("submit", (e) =
 function iniciarTienda(_user) {
   sincronizarBotonesPorVista("caja");
   cargarEstado();
+  actualizarIndicadorSync(navigator.onLine ? "ok" : "pendiente");
   renderAll();
   initFirebase();
 }
@@ -2163,3 +2208,17 @@ document.getElementById("btn-capturar-foto-camara")?.addEventListener("click", (
   cerrarModalCamara();
 });
 
+
+window.addEventListener("online", () => {
+  if (pendienteSync) {
+    guardarEstado();
+  }
+});
+
+window.addEventListener("offline", () => {
+  actualizarIndicadorSync("pendiente", "Sin internet — pendiente");
+});
+
+window.addEventListener("beforeunload", () => {
+  detenerCamara();
+});
