@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Caja y Tienda — MVP</title>
-      <!--Temas para meses diferentes-->
+    <!--Temas para meses diferentes-->
   <script>
   document.documentElement.dataset.mes = new Date().getMonth() + 1;
   </script>
@@ -266,6 +266,41 @@
         </form>
       </div>
     </div>
+
+
+    <!-- Modal: Tomar foto con cámara / webcam -->
+<div id="modal-camara-producto" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="camara-titulo">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 id="camara-titulo">Tomar Foto del Producto</h3>
+      <button type="button" class="btn-close" id="btn-cerrar-camara">&times;</button>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px;align-items:center;">
+      <video
+        id="video-camara-prod"
+        autoplay
+        playsinline
+        muted
+        style="width:100%;max-height:320px;border-radius:10px;background:#0f172a;object-fit:cover;"
+      ></video>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+        <button type="button" id="btn-capturar-foto-camara" class="btn btn-primary">
+          Capturar Foto
+        </button>
+        <button type="button" id="btn-cambiar-camara" class="btn btn-outline">
+          Cambiar Cámara
+        </button>
+        <button type="button" id="btn-cancelar-camara" class="btn btn-ghost">
+          Cancelar
+        </button>
+      </div>
+
+      <small id="camara-estado" class="muted"></small>
+    </div>
+  </div>
+</div>
 
 
 <!-- VISTA 4: COMPRAS MENSUALES -->
